@@ -1,0 +1,138 @@
+Título do Projeto: App de CRM Comercial (Inspirado no Bitrix24)
+
+Descrição Geral: Este PRD descreve os requisitos para um aplicativo de CRM Comercial simples, a ser construído no Replit. O app gerencia leads, vendas e relacionamentos com clientes, com foco em rastreamento de origens de leads, personalização de pipeline, cálculos de vendas e integração via webhook. Use Python com Flask para backend, HTML/JS simples para frontend e Postgres para banco de dados. Meu nível de programação é básico, então gere código simples, com explicações e prompts para depuração.
+
+Objetivos Principais:
+
+Sistema de login e cadastro próprio.
+Rastreamento de origens de leads (paid_google, paid_meta, organic, social_media etc.) com painel de estatísticas.
+Personalização de etapas da pipeline de vendas.
+Cálculo automático de valores de vendas.
+Recebimento de dados via webhook.
+MVP escalável para empresas pequenas.
+Público-Alvo: Equipes de vendas e marketing em PMEs.
+
+Tecnologias Sugeridas: Python (Flask), Postgres, HTML/CSS/JS (ou React básico), Chart.js para gráficos.
+
+Funcionalidades Principais (MVP)
+Sistema de Login e Cadastro:
+Cadastro com email, senha (segura), nome e empresa.
+Login com autenticação simples (JWT ou sessões).
+Recuperação de senha básica.
+Rastreamento de Origem de Leads:
+Registrar origens via UTMs (ex.: de URLs).
+Painel com gráficos: origens vs. vendas.
+Suporte a paid (Google/Meta), orgânico, social etc.
+Personalização de Pipeline:
+Criar/editar etapas (ex.: Novo, Contato, Fechado).
+Mover deals entre etapas.
+Cálculo de Vendas:
+Valores estimados/reais por deal.
+Totais, médias e relatórios em CSV.
+Webhook:
+Endpoint para receber JSON e criar leads automáticos.
+Validação simples com API key.
+Outras Features:
+
+Gerenciamento de leads/deals (criar, editar, deletar).
+Dashboard com métricas.
+Segurança básica (contra injeções).
+Requisitos Não-Funcionais
+Responsivo para mobile/desktop.
+Suportar 10-20 usuários no MVP.
+Conformidade: Opção de consentimento para dados.
+Schema do Banco de Dados (Postgres)
+Use isso para criar as tabelas. Gere código SQLAlchemy para integrá-lo ao Flask.
+
+sql
+Copy SQL
+-- Tabela de Usuários
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    company VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabela de Origens de Leads
+CREATE TABLE lead_sources (
+    id SERIAL PRIMARY KEY,
+    source_name VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- Tabela de Leads
+CREATE TABLE leads (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255),
+    phone VARCHAR(20),
+    source_id INTEGER REFERENCES lead_sources(id),
+    utm_params JSONB,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) DEFAULT 'new'
+);
+
+-- Tabela de Pipelines
+CREATE TABLE pipelines (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    stages JSONB NOT NULL
+);
+
+-- Tabela de Deals
+CREATE TABLE deals (
+    id SERIAL PRIMARY KEY,
+    lead_id INTEGER REFERENCES leads(id) ON DELETE CASCADE,
+    pipeline_id INTEGER REFERENCES pipelines(id),
+    current_stage VARCHAR(50),
+    estimated_value DECIMAL(10,2),
+    actual_value DECIMAL(10,2),
+    closed_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabela de Webhooks
+CREATE TABLE webhooks (
+    id SERIAL PRIMARY KEY,
+    payload JSONB NOT NULL,
+    received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    processed BOOLEAN DEFAULT FALSE
+);
+
+-- Inserir origens iniciais
+INSERT INTO lead_sources (source_name) VALUES 
+('paid_google'), ('paid_meta'), ('organic'), ('social_media'), ('referral'), ('other');
+Sequência de Tarefas para Desenvolvimento (para Nível Básico)
+Gere código passo a passo. Divida em subpassos simples, com prompts para você (IA do Replit) gerar o código.
+
+Configuração (2-3h):
+Crie projeto Python no Replit.
+Instale: flask, sqlalchemy, psycopg2-binary, flask-jwt-extended.
+Prompt: "Configure Flask com conexão Postgres simples."
+Login e Cadastro (6-8h):
+Crie tabela users.
+Prompt: "Gere rota Flask para cadastro com hashing de senha."
+Prompt: "Adicione rota de login com JWT."
+Teste com Postman.
+Rastreamento de Leads (8-10h):
+Crie tabelas leads e sources.
+Prompt: "Rota para criar lead com origem e UTMs."
+Prompt: "Página com gráfico de origens usando Chart.js."
+Pipeline (6-8h):
+Crie tabela pipelines.
+Prompt: "Rota para editar pipeline como JSON."
+Prompt: "Função para mover deal entre etapas."
+Cálculo de Vendas (5-7h):
+Adicione campos em deals.
+Prompt: "Função para calcular totais de vendas e CSV."
+Webhook (4-6h):
+Crie tabela webhooks.
+Prompt: "Endpoint /webhook para receber JSON e criar lead."
+Testes (6-8h):
+Prompt: "Teste e corrija erros no código."
+Deploy (2-3h):
+Prompt: "Como deployar app Flask no Replit."

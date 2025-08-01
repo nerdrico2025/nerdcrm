@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Deals - NerdCRM{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-handshake me-2"></i>Gerenciamento de Deals
+                </h1>
+                <div>
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addDealModal">
+                        <i class="fas fa-plus me-1"></i>Criar Deal
+                    </button>
+                    <a href="{{ url_for('export_deals') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-download me-1"></i>Exportar CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <form method="GET" class="d-flex">
+                <select name="stage" class="form-select me-2">
+                    <option value="">Todas as Etapas</option>
+                    {% for stage in stages %}
+                        <option value="{{ stage }}" 
+                                {% if current_stage == stage %}selected{% endif %}>
+                            {{ stage }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Deals Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if deals %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Lead</th>
+                                        <th>Email</th>
+                                        <th>Etapa Atual</th>
+                                        <th>Valor Estimado</th>
+                                        <th>Valor Real</th>
+                                        <th>Data Criação</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for deal in deals %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ deal.lead.name if deal.lead else 'Lead Removido' }}</strong>
+                                        </td>
+                                        <td>{{ deal.lead.email if deal.lead else '-' }}</td>
+                                        <td>
+                                            {% if deal.current_stage %}
+                                                <span class="badge 
+                                                    {% if 'ganho' in deal.current_stage.lower() %}bg-success
+                                                    {% elif 'perdido' in deal.current_stage.lower() %}bg-danger
+                                                    {% else %}bg-primary{% endif %}">
+                                                    {{ deal.current_stage }}
+                                                </span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>R$ {{ "%.2f"|format(deal.estimated_value or 0) }}</td>
+                                        <td>R$ {{ "%.2f"|format(deal.actual_value or 0) }}</td>
+                                        <td>{{ deal.created_at.strftime('%d/%m/%Y') }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary btn-sm" 
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#moveDealModal{{ deal.id }}">
+                                                    <i class="fas fa-arrows-alt"></i>
+                                                </button>
+                                                <button class="btn btn-outline-info btn-sm" 
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#updateValueModal{{ deal.id }}">
+                                                    <i class="fas fa-dollar-sign"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    
+                                    <!-- Move Deal Modal -->
+                                    <div class="modal fade" id="moveDealModal{{ deal.id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Mover Deal</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form method="POST" action="{{ url_for('move_deal', deal_id=deal.id) }}">
+                                                    <div class="modal-body">
+                                                        <p><strong>Lead:</strong> {{ deal.lead.name if deal.lead else 'Lead Removido' }}</p>
+                                                        <p><strong>Etapa Atual:</strong> {{ deal.current_stage or 'Não definida' }}</p>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label for="stage{{ deal.id }}" class="form-label">Nova Etapa</label>
+                                                            <select class="form-select" id="stage{{ deal.id }}" name="stage" required>
+                                                                {% for stage in stages %}
+                                                                    <option value="{{ stage }}" 
+                                                                            {% if stage == deal.current_stage %}selected{% endif %}>
+                                                                        {{ stage }}
+                                                                    </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary">Mover Deal</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Update Value Modal -->
+                                    <div class="modal fade" id="updateValueModal{{ deal.id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Atualizar Valores</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form method="POST" action="{{ url_for('update_deal_value', deal_id=deal.id) }}">
+                                                    <div class="modal-body">
+                                                        <p><strong>Lead:</strong> {{ deal.lead.name if deal.lead else 'Lead Removido' }}</p>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label for="estimated_value{{ deal.id }}" class="form-label">Valor Estimado (R$)</label>
+                                                            <input type="number" step="0.01" class="form-control" 
+                                                                   id="estimated_value{{ deal.id }}" name="estimated_value"
+                                                                   value="{{ deal.estimated_value or '' }}">
+                                                        </div>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label for="actual_value{{ deal.id }}" class="form-label">Valor Real (R$)</label>
+                                                            <input type="number" step="0.01" class="form-control" 
+                                                                   id="actual_value{{ deal.id }}" name="actual_value"
+                                                                   value="{{ deal.actual_value or '' }}">
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary">Atualizar Valores</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        {% if pagination.pages > 1 %}
+                        <nav aria-label="Navegação de páginas">
+                            <ul class="pagination justify-content-center">
+                                {% if pagination.has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('deals', page=pagination.prev_num, stage=current_stage) }}">Anterior</a>
+                                    </li>
+                                {% endif %}
+                                
+                                {% for page_num in pagination.iter_pages() %}
+                                    {% if page_num %}
+                                        {% if page_num != pagination.page %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="{{ url_for('deals', page=page_num, stage=current_stage) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                        {% endif %}
+                                    {% else %}
+                                        <li class="page-item disabled">
+                                            <span class="page-link">…</span>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if pagination.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('deals', page=pagination.next_num, stage=current_stage) }}">Próximo</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-handshake fa-3x text-muted mb-3"></i>
+                            <h4>Nenhum deal encontrado</h4>
+                            <p class="text-muted">
+                                {% if available_leads %}
+                                    Crie seu primeiro deal selecionando um lead abaixo!
+                                {% else %}
+                                    Você precisa adicionar leads antes de criar deals.
+                                    <a href="{{ url_for('leads') }}" class="btn btn-primary mt-2">
+                                        <i class="fas fa-user-plus me-1"></i>Adicionar Lead
+                                    </a>
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Deal Modal -->
+{% if available_leads %}
+<div class="modal fade" id="addDealModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Criar Novo Deal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_deal') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="lead_id" class="form-label">Lead *</label>
+                        <select class="form-select" id="lead_id" name="lead_id" required>
+                            <option value="">Selecione um lead</option>
+                            {% for lead in available_leads %}
+                                <option value="{{ lead.id }}">{{ lead.name }} ({{ lead.email or 'Sem email' }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="stage" class="form-label">Etapa Inicial</label>
+                        <select class="form-select" id="stage" name="stage">
+                            {% for stage in stages %}
+                                <option value="{{ stage }}" {% if loop.first %}selected{% endif %}>{{ stage }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="estimated_value" class="form-label">Valor Estimado (R$)</label>
+                        <input type="number" step="0.01" class="form-control" id="estimated_value" name="estimated_value">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Criar Deal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

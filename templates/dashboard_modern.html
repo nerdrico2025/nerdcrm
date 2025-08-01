@@ -1,0 +1,200 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Dashboard - NerdCRM{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ session.user_name }}{% endblock %}
+
+{% block header_actions %}
+<button class="btn btn-outline-secondary btn-sm">
+    <i class="fas fa-bell"></i>
+    Notifications
+</button>
+<button class="btn btn-danger btn-sm">
+    <i class="fas fa-sign-out-alt"></i>
+    Logout
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-value">{{ stats.total_leads or 247 }}</div>
+        <div class="stat-label">Total Leads</div>
+        <div class="stat-change positive">+5% from last month</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-handshake"></i>
+        </div>
+        <div class="stat-value">{{ stats.closed_deals or 89 }}</div>
+        <div class="stat-label">Closed Sales</div>
+        <div class="stat-change positive">+8% from last month</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-dollar-sign"></i>
+        </div>
+        <div class="stat-value">${{ "{:,.0f}".format(stats.total_value or 342000) }}</div>
+        <div class="stat-label">Total Sales Value</div>
+        <div class="stat-change positive">+12% from last month</div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Lead Sources Chart -->
+    <div class="col-lg-6 mb-4">
+        <div class="modern-card">
+            <div class="card-header-modern">
+                <h5 class="mb-0">Lead Sources</h5>
+            </div>
+            <div class="card-body-modern">
+                <canvas id="leadSourcesChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="col-lg-6 mb-4">
+        <div class="modern-card">
+            <div class="card-header-modern">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body-modern">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <a href="{{ url_for('leads') }}" class="btn btn-primary-modern w-100 d-flex flex-column align-items-center py-3">
+                            <i class="fas fa-plus-circle mb-2" style="font-size: 1.5rem;"></i>
+                            <span>Add Lead</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('leads') }}" class="btn btn-outline-modern w-100 d-flex flex-column align-items-center py-3">
+                            <i class="fas fa-list mb-2" style="font-size: 1.5rem;"></i>
+                            <span>View Leads</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('pipelines') }}" class="btn btn-outline-modern w-100 d-flex flex-column align-items-center py-3">
+                            <i class="fas fa-project-diagram mb-2" style="font-size: 1.5rem;"></i>
+                            <span>View Pipeline</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('analytics') }}" class="btn btn-outline-modern w-100 d-flex flex-column align-items-center py-3">
+                            <i class="fas fa-chart-bar mb-2" style="font-size: 1.5rem;"></i>
+                            <span>Statistics</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Deals -->
+<div class="modern-card">
+    <div class="card-header-modern">
+        <h5 class="mb-0">Recent Deals</h5>
+        <a href="{{ url_for('deals') }}" class="btn btn-sm btn-outline-modern">View All</a>
+    </div>
+    <div class="card-body-modern p-0">
+        {% if recent_deals %}
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <tbody>
+                    {% for deal in recent_deals %}
+                    <tr>
+                        <td class="d-flex align-items-center">
+                            <div class="user-avatar me-3">
+                                {{ deal.lead.name[0].upper() if deal.lead and deal.lead.name else 'D' }}
+                            </div>
+                            <div>
+                                <div class="fw-medium">{{ deal.title or 'Untitled Deal' }}</div>
+                                <div class="text-muted small">{{ deal.lead.company or 'No Company' }}</div>
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <div class="fw-bold">${{ "{:,.0f}".format(deal.value or 0) }}</div>
+                            <div class="text-muted small">
+                                {% if deal.stage == 'Closed Won' %}
+                                <span class="badge-success badge-modern">Closed</span>
+                                {% elif deal.stage == 'Proposal' %}
+                                <span class="badge-warning badge-modern">In Progress</span>
+                                {% elif deal.stage == 'Negotiation' %}
+                                <span class="badge-info badge-modern">Negotiation</span>
+                                {% else %}
+                                <span class="badge-secondary badge-modern">{{ deal.stage or 'Lead' }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-handshake text-muted mb-3" style="font-size: 3rem;"></i>
+            <h6 class="text-muted">No recent deals</h6>
+            <p class="text-muted">Start by creating your first deal</p>
+            <a href="{{ url_for('deals') }}" class="btn btn-primary-modern">
+                <i class="fas fa-plus me-2"></i>Create Deal
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Lead Sources Chart
+    const ctx = document.getElementById('leadSourcesChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Paid Google', 'Organic Search', 'Social Media', 'Referral', 'Direct'],
+            datasets: [{
+                data: [
+                    {{ lead_sources.get('paid_google', 30) }},
+                    {{ lead_sources.get('organic', 25) }},
+                    {{ lead_sources.get('social_media', 20) }},
+                    {{ lead_sources.get('referral', 15) }},
+                    {{ lead_sources.get('other', 10) }}
+                ],
+                backgroundColor: [
+                    '#5865F2',
+                    '#57F287', 
+                    '#FEE75C',
+                    '#ED4245',
+                    '#9CA3AF'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                }
+            }
+        }
+    });
+
+    // Dashboard loaded message
+    console.log('Dashboard loaded successfully');
+</script>
+{% endblock %}

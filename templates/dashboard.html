@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - NerdCRM{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                <small class="text-muted">- Bem-vindo, {{ user.name }}!</small>
+            </h1>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ stats.total_leads }}</h4>
+                            <p class="card-text">Total de Leads</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                    </div>
+                    <small>+{{ stats.new_leads_month }} este mês</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ stats.total_deals }}</h4>
+                            <p class="card-text">Total de Deals</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-handshake fa-2x"></i>
+                        </div>
+                    </div>
+                    <small>{{ stats.deals_won_month }} fechados este mês</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">R$ {{ "%.2f"|format(stats.total_revenue) }}</h4>
+                            <p class="card-text">Receita Total</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                    <small>R$ {{ "%.2f"|format(stats.revenue_month) }} este mês</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">R$ {{ "%.2f"|format(stats.open_deals_value) }}</h4>
+                            <p class="card-text">Pipeline Aberto</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-hourglass-half fa-2x"></i>
+                        </div>
+                    </div>
+                    <small>Deals em andamento</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Leads Recentes
+                    </h5>
+                    <a href="{{ url_for('leads') }}" class="btn btn-outline-primary btn-sm">Ver Todos</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_leads %}
+                        <div class="list-group list-group-flush">
+                            {% for lead in recent_leads %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ lead.name }}</strong>
+                                    {% if lead.email %}
+                                        <br><small class="text-muted">{{ lead.email }}</small>
+                                    {% endif %}
+                                    {% if lead.source %}
+                                        <br><span class="badge bg-secondary">{{ lead.source.source_name }}</span>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">{{ lead.created_at.strftime('%d/%m/%Y') }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Nenhum lead cadastrado ainda.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-handshake me-2"></i>Deals Recentes
+                    </h5>
+                    <a href="{{ url_for('deals') }}" class="btn btn-outline-primary btn-sm">Ver Todos</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_deals %}
+                        <div class="list-group list-group-flush">
+                            {% for deal in recent_deals %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ deal.lead.name if deal.lead else 'Lead Removido' }}</strong>
+                                    {% if deal.current_stage %}
+                                        <br><span class="badge 
+                                            {% if 'ganho' in deal.current_stage.lower() %}bg-success
+                                            {% elif 'perdido' in deal.current_stage.lower() %}bg-danger
+                                            {% else %}bg-primary{% endif %}">
+                                            {{ deal.current_stage }}
+                                        </span>
+                                    {% endif %}
+                                    {% if deal.estimated_value %}
+                                        <br><small class="text-muted">R$ {{ "%.2f"|format(deal.estimated_value) }}</small>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">{{ deal.created_at.strftime('%d/%m/%Y') }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Nenhum deal criado ainda.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Ações Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('leads') }}" class="btn btn-outline-primary btn-block w-100">
+                                <i class="fas fa-user-plus me-1"></i>Adicionar Lead
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('deals') }}" class="btn btn-outline-success btn-block w-100">
+                                <i class="fas fa-handshake me-1"></i>Criar Deal
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('analytics') }}" class="btn btn-outline-info btn-block w-100">
+                                <i class="fas fa-chart-bar me-1"></i>Ver Analytics
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('export_leads') }}" class="btn btn-outline-secondary btn-block w-100">
+                                <i class="fas fa-download me-1"></i>Exportar Dados
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

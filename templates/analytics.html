@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - NerdCRM{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="fas fa-chart-bar me-2"></i>Analytics e Relatórios
+            </h1>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Leads por Origem
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="leadsSourceChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Deals por Etapa
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="dealsStageChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Data Tables Row -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>Resumo por Origem
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if leads_by_source %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Origem</th>
+                                        <th>Quantidade</th>
+                                        <th>%</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set total_leads = leads_by_source|sum(attribute='count') %}
+                                    {% for item in leads_by_source %}
+                                    <tr>
+                                        <td>{{ item.source }}</td>
+                                        <td>{{ item.count }}</td>
+                                        <td>
+                                            {% if total_leads > 0 %}
+                                                {{ "%.1f"|format((item.count / total_leads) * 100) }}%
+                                            {% else %}
+                                                0%
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Nenhum dado disponível</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>Resumo por Etapa
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if deals_by_stage %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Etapa</th>
+                                        <th>Deals</th>
+                                        <th>Valor Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in deals_by_stage %}
+                                    <tr>
+                                        <td>{{ item.stage }}</td>
+                                        <td>{{ item.count }}</td>
+                                        <td>R$ {{ "%.2f"|format(item.total_value) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Nenhum dado disponível</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Export Options -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-download me-2"></i>Exportar Dados
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="{{ url_for('export_leads') }}" class="btn btn-outline-primary">
+                                    <i class="fas fa-users me-1"></i>Exportar Leads (CSV)
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <a href="{{ url_for('export_deals') }}" class="btn btn-outline-success">
+                                    <i class="fas fa-handshake me-1"></i>Exportar Deals (CSV)
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+
+<script>
+// Initialize charts with data from backend
+document.addEventListener('DOMContentLoaded', function() {
+    const leadsData = {{ leads_by_source|tojson }};
+    const dealsData = {{ deals_by_stage|tojson }};
+    
+    initializeCharts(leadsData, dealsData);
+});
+</script>
+{% endblock %}

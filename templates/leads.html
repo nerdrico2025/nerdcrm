@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Leads - NerdCRM{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-users me-2"></i>Gerenciamento de Leads
+                </h1>
+                <div>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addLeadModal">
+                        <i class="fas fa-plus me-1"></i>Adicionar Lead
+                    </button>
+                    <a href="{{ url_for('export_leads') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-download me-1"></i>Exportar CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <form method="GET" class="d-flex">
+                <select name="source" class="form-select me-2">
+                    <option value="">Todas as Origens</option>
+                    {% for source in sources %}
+                        <option value="{{ source.source_name }}" 
+                                {% if current_source == source.source_name %}selected{% endif %}>
+                            {{ source.source_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Leads Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if leads %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Email</th>
+                                        <th>Telefone</th>
+                                        <th>Origem</th>
+                                        <th>Status</th>
+                                        <th>Data</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for lead in leads %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ lead.name }}</strong>
+                                        </td>
+                                        <td>{{ lead.email or '-' }}</td>
+                                        <td>{{ lead.phone or '-' }}</td>
+                                        <td>
+                                            {% if lead.source %}
+                                                <span class="badge bg-secondary">{{ lead.source.source_name }}</span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if lead.status == 'new' %}bg-primary
+                                                {% elif lead.status == 'contacted' %}bg-info
+                                                {% elif lead.status == 'qualified' %}bg-success
+                                                {% else %}bg-secondary{% endif %}">
+                                                {{ lead.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ lead.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary btn-sm" 
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#viewLeadModal{{ lead.id }}">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <form method="POST" action="{{ url_for('delete_lead', lead_id=lead.id) }}" 
+                                                      style="display: inline;" 
+                                                      onsubmit="return confirm('Tem certeza que deseja remover este lead?')">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    
+                                    <!-- View Lead Modal -->
+                                    <div class="modal fade" id="viewLeadModal{{ lead.id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Detalhes do Lead</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <dl class="row">
+                                                        <dt class="col-sm-4">Nome:</dt>
+                                                        <dd class="col-sm-8">{{ lead.name }}</dd>
+                                                        
+                                                        <dt class="col-sm-4">Email:</dt>
+                                                        <dd class="col-sm-8">{{ lead.email or '-' }}</dd>
+                                                        
+                                                        <dt class="col-sm-4">Telefone:</dt>
+                                                        <dd class="col-sm-8">{{ lead.phone or '-' }}</dd>
+                                                        
+                                                        <dt class="col-sm-4">Origem:</dt>
+                                                        <dd class="col-sm-8">{{ lead.source.source_name if lead.source else '-' }}</dd>
+                                                        
+                                                        <dt class="col-sm-4">Status:</dt>
+                                                        <dd class="col-sm-8">{{ lead.status }}</dd>
+                                                        
+                                                        <dt class="col-sm-4">Data Criação:</dt>
+                                                        <dd class="col-sm-8">{{ lead.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</dd>
+                                                        
+                                                        {% if lead.utm_params %}
+                                                        <dt class="col-sm-4">UTM Params:</dt>
+                                                        <dd class="col-sm-8">
+                                                            <small class="text-muted">{{ lead.utm_params }}</small>
+                                                        </dd>
+                                                        {% endif %}
+                                                    </dl>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        {% if pagination.pages > 1 %}
+                        <nav aria-label="Navegação de páginas">
+                            <ul class="pagination justify-content-center">
+                                {% if pagination.has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('leads', page=pagination.prev_num, source=current_source) }}">Anterior</a>
+                                    </li>
+                                {% endif %}
+                                
+                                {% for page_num in pagination.iter_pages() %}
+                                    {% if page_num %}
+                                        {% if page_num != pagination.page %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="{{ url_for('leads', page=page_num, source=current_source) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                        {% endif %}
+                                    {% else %}
+                                        <li class="page-item disabled">
+                                            <span class="page-link">…</span>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if pagination.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('leads', page=pagination.next_num, source=current_source) }}">Próximo</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h4>Nenhum lead encontrado</h4>
+                            <p class="text-muted">Adicione seu primeiro lead para começar!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Lead Modal -->
+<div class="modal fade" id="addLeadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adicionar Novo Lead</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_lead') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nome *</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Telefone</label>
+                        <input type="text" class="form-control" id="phone" name="phone">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="source" class="form-label">Origem</label>
+                        <select class="form-select" id="source" name="source">
+                            <option value="">Selecione uma origem</option>
+                            {% for source in sources %}
+                                <option value="{{ source.source_name }}">{{ source.source_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Adicionar Lead</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
